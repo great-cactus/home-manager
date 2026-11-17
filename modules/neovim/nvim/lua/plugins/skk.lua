@@ -48,6 +48,58 @@ function M.setup()
       vim.b.completion_disabled = nil
     end,
   })
+
+  -- skkelua's candidates are shown on <Tab> only: the menu rebuilt on every
+  -- kana flickers. Without trigger characters the builtin client has nothing
+  -- to autotrigger on (they are read when skkelua enables completion, after
+  -- this autocmd).
+  vim.api.nvim_create_autocmd('LspAttach', {
+    group = group,
+    callback = function(ev)
+      local client = vim.lsp.get_client_by_id(ev.data.client_id)
+      local provider = client and client.name == 'skkelua' and client.server_capabilities.completionProvider
+      if provider then
+        provider.triggerCharacters = {}
+      end
+    end,
+  })
+  vim.api.nvim_create_autocmd('User', {
+    group = group,
+    pattern = 'skkelua-enable-post',
+    callback = function()
+      M.map_tab('<Tab>', '<C-n>')
+      M.map_tab('<S-Tab>', '<C-p>')
+    end,
+  })
+end
+
+local COMPLETION_PHASES = { ['input:okurinasi'] = true, ['input:okuriari'] = true, henkan = true }
+
+local function termcode(keys)
+  return vim.api.nvim_replace_termcodes(keys, true, true, true)
+end
+
+-- Wrap skkelua's :lmap of `lhs`: with the menu shown it moves the selection,
+-- in a conversion (▽/▼) it opens the menu, otherwise skkelua handles it.
+-- skkelua clears its :lmap on disable, so this is redone on every enable.
+function M.map_tab(lhs, nav)
+  local orig = vim.fn.maparg(lhs, 'l', false, true)
+  if not orig.callback then
+    return
+  end
+  local open = termcode("<Cmd>lua require('skkelua.lsp').trigger()<CR>")
+  nav = termcode(nav)
+  vim.keymap.set('l', lhs, function()
+    if vim.api.nvim_get_mode().mode:sub(1, 1) == 'i' then
+      if vim.fn.pumvisible() == 1 then
+        return nav
+      end
+      if lhs == '<Tab>' and COMPLETION_PHASES[require('skkelua').phase()] then
+        return open
+      end
+    end
+    return orig.callback()
+  end, { buffer = true, expr = true, replace_keycodes = false, nowait = true, silent = true, desc = orig.desc })
 end
 
 return M

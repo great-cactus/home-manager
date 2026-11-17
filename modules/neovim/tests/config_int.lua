@@ -294,10 +294,55 @@ H.test('skkelua: cmdline input', {
   end,
 })
 
-H.test('skkelua: conversion candidates in the completion menu', {
+H.test('skkelua: no completion menu while typing', {
   function()
     H.fresh({ '' })
     H.feed('A<C-j>Kanji')
+    return 1000
+  end,
+  function()
+    local visible = vim.fn.pumvisible()
+    H.feed('<C-g><C-j><Esc>', 'mt')
+    H.eq(0, visible, 'menu shown without <Tab>')
+  end,
+})
+
+H.test('skkelua: <Tab> outside a conversion keeps its own action', {
+  function()
+    H.fresh({ '' })
+    H.feed('A<C-j>ka<Tab>')
+    return 300
+  end,
+  function()
+    local line = H.line()
+    H.feed('<C-j><Esc>', 'mt')
+    -- a tab or spaces ('expandtab')
+    H.ok(line:match('^か%s+$'), vim.inspect(line))
+  end,
+})
+
+H.test('skkelua: <Tab> selects the next candidate in the menu', {
+  function()
+    H.fresh({ '' })
+    H.feed('A<C-j>Kanji<Tab>')
+    return 1000
+  end,
+  function()
+    H.ok(vim.fn.pumvisible() == 1, 'menu shown')
+    H.feed('<Tab>')
+    return 300
+  end,
+  function()
+    local selected = vim.fn.complete_info({ 'selected' }).selected
+    H.feed('<C-e><C-g><C-j><Esc>', 'mt')
+    H.eq(0, selected)
+  end,
+})
+
+H.test('skkelua: conversion candidates in the completion menu on <Tab>', {
+  function()
+    H.fresh({ '' })
+    H.feed('A<C-j>Kanji<Tab>')
     return 1000
   end,
   function()
