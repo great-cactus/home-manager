@@ -4,8 +4,78 @@ on_ft = 'csv'
 
 [[plugins]]
 repo = 'preservim/nerdtree'
-hook_add = '''
-  nnoremap <silent> <leader>n :NERDTreeToggle<CR>
+on_cmd = ['NERDTree', 'NERDTreeFind', 'NERDTreeFocus', 'NERDTreeClose']
+lua_add = '''
+-- Window: reveal the current file, close on open, never touch cwd
+vim.g.NERDTreeHijackNetrw = 1
+vim.g.NERDTreeQuitOnOpen  = 1
+vim.g.NERDTreeChDirMode   = 0
+vim.g.NERDTreeUseTCD      = 0
+vim.g.NERDTreeWinPos      = 'left'
+vim.g.NERDTreeWinSize     = 31
+vim.g.NERDTreeAutoCenter  = 0
+
+-- Display
+vim.g.NERDTreeMinimalUI                 = 1
+vim.g.NERDTreeShowHidden                = 1
+vim.g.NERDTreeIgnore                    = { '\\~$', '^\\.git$' } -- .git is a file in worktrees
+vim.g.NERDTreeRespectWildIgnore         = 0
+vim.g.NERDTreeCascadeSingleChildDir     = 0
+vim.g.NERDTreeCascadeOpenSingleChildDir = 0
+vim.g.NERDTreeNaturalSort               = 1
+vim.g.NERDTreeSortDirs                  = 1
+vim.g.NERDTreeSortHiddenFirst           = 1
+vim.g.NERDTreeCaseSensitiveSort         = 0
+vim.g.NERDTreeShowLineNumbers           = 0
+vim.g.NERDTreeFileLines                 = 0
+vim.g.NERDTreeHighlightCursorline       = 1
+vim.g.NERDTreeMouseMode                 = 1
+
+-- File operations: keep fs_menu, drop exec_menuitem
+vim.g.loaded_nerdtree_exec_menuitem = 1
+vim.g.NERDTreeAutoDeleteBuffer      = 1
+vim.g.NERDTreeMinimalMenu           = 0
+vim.g.NERDTreeCopyCmd               = 'cp -r '
+vim.g.NERDTreeRemoveDirCmd          = 'rm -rf '
+
+-- Bookmarks: unused; keep the file out of $HOME
+vim.g.NERDTreeShowBookmarks = 0
+vim.g.NERDTreeBookmarksFile = vim.fn.stdpath('state') .. '/NERDTreeBookmarks'
+
+-- Disabled keys: bound to <Plug> names nobody types
+for var, key in pairs({
+  MapChdir = 'cd', MapOpenExpl = 'e', MapToggleFiles = 'F', MapToggleFileLines = 'FL',
+  MapToggleBookmarks = 'B', MapJumpBookmarks = 'gb', MapDeleteBookmark = 'D',
+}) do
+  vim.g['NERDTree' .. var] = '<Plug>(nerdtree-off-' .. key .. ')'
+end
+
+-- First open in a tab roots at the git root; later opens keep the root.
+-- Inside the tree it closes it.
+vim.keymap.set('n', '<leader>n', function()
+  if vim.bo.filetype == 'nerdtree' then
+    return vim.cmd('NERDTreeClose')
+  end
+  if not vim.t.NERDTreeBufName then
+    local root = vim.fs.root(0, '.git')
+    if root then
+      vim.cmd('NERDTree ' .. vim.fn.fnameescape(root))
+      vim.cmd('wincmd p') -- NERDTreeFind reveals the current buffer
+    end
+  end
+  vim.cmd(vim.fn.expand('%') == '' and 'NERDTreeFocus' or 'NERDTreeFind')
+end)
+
+-- Lazy-loaded, so its netrw hijack misses the first directory buffer
+vim.api.nvim_create_autocmd('BufEnter', {
+  callback = function(a)
+    if vim.g.loaded_nerd_tree then return true end -- its own autocmd took over
+    if vim.fn.isdirectory(a.file) == 0 then return end
+    vim.fn['dein#source']('nerdtree')
+    vim.fn['nerdtree#checkForBrowse'](a.file)
+    return true
+  end,
+})
 '''
 
 [[plugins]]
