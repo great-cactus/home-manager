@@ -213,6 +213,37 @@ H.test('obsidian: a note given at startup is attached after the first redraw', {
   end,
 })
 
+H.test('obsidian: :ObsidianCompose lists note names, fuzzy, <Tab> takes the best', {
+  function()
+    vim.fn['dein#source']('obsidian.nvim')
+    local compose = require('plugins.obsidian_compose')
+    local vault = H.tmpdir()
+    H.write(vault .. '/Output/Combustion basics.md', { 'body' })
+    H.write(vault .. '/Output/Detonation.md', { 'body' })
+    compose.config.vault = vault
+    H.fresh({ 'moved' })
+    -- ':' and ';' are swapped in normal mode
+    H.feed(';ObsidianCompose<CR>')
+    return 800
+  end,
+  function()
+    H.eq({ 'Combustion basics cmdline', 'Detonation cmdline' }, H.menu(), 'listed on open')
+    H.feed('dtn')
+    return 500
+  end,
+  function()
+    H.eq('Detonation cmdline', H.menu()[1], 'best match first')
+    H.feed('<Tab>')
+    return 300
+  end,
+  function()
+    local line = vim.fn.getcmdline()
+    H.feed('<C-u><Esc>', 'nt')
+    require('plugins.obsidian_compose').config.vault = vim.fn.expand('$OBSIDIAN_PATH')
+    H.eq('Detonation', line)
+  end,
+})
+
 H.test('skkelua: popup off while SKK is on', {
   function()
     H.fresh({ 'kanji' })

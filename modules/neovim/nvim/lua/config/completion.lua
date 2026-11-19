@@ -29,6 +29,12 @@ local function skk_off()
   return not vim.b.completion_disabled
 end
 
+-- An input() prompt with completion (e.g. :ObsidianCompose's note names):
+-- its candidates are listed from the start and while typing.
+local function completing_prompt()
+  return vim.fn.getcmdtype() == '@' and vim.fn.getcmdcompltype() ~= ''
+end
+
 -- Directory of relative paths: the buffer's, or the shell's in a terminal.
 function M.cwd(ctx)
   local bo = vim.bo[ctx.bufnr]
@@ -142,8 +148,16 @@ M.opts = {
     completion = {
       menu = {
         auto_show = function(ctx)
-          return ctx.mode == 'cmdwin' and skk_off()
+          return (ctx.mode == 'cmdwin' or completing_prompt()) and skk_off()
         end,
+      },
+      -- in a prompt the first <Tab> takes the best match
+      list = {
+        selection = {
+          preselect = function()
+            return not completing_prompt()
+          end,
+        },
       },
       ghost_text = { enabled = skk_off },
     },
@@ -164,6 +178,18 @@ function M.setup()
   vim.o.dictionary = vim.o.dictionary ~= '' and vim.o.dictionary or vim.fn.stdpath('config') .. '/dict/words.txt'
   vim.opt.shortmess:append('c')
   require('blink.cmp').setup(M.opts)
+  vim.api.nvim_create_autocmd('CmdlineEnter', {
+    group = vim.api.nvim_create_augroup('CompletionPrompt', { clear = true }),
+    pattern = '@',
+    callback = function()
+      -- the completion type is known once the prompt is up
+      vim.schedule(function()
+        if completing_prompt() and skk_off() then
+          require('blink.cmp').show()
+        end
+      end)
+    end,
+  })
 end
 
 return M
