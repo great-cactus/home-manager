@@ -12,7 +12,7 @@ M.config = {
   keymaps = {
     permanent = "<leader>op",
     literature = "<leader>ol",
-    thread = "<leader>on",
+    thread = "<leader>ot",
   },
 }
 
@@ -223,16 +223,24 @@ function M.create(kind, title)
   if title then
     return run(title)
   end
-  local label = kind:sub(1, 1):upper() .. kind:sub(2)
-  vim.ui.input({ prompt = "Title of " .. label .. " note: " }, run)
+  vim.ui.input({ prompt = "Title of " .. kind .. " note: " }, run)
+end
+
+-- :ObsidianPermanent / :ObsidianLiterature / :ObsidianThread [title]
+local function command_name(kind)
+  return "Obsidian" .. kind:sub(1, 1):upper() .. kind:sub(2)
 end
 
 function M.setup(opts)
   M.config = vim.tbl_deep_extend("force", M.config, opts or {})
   for kind, lhs in pairs(M.config.keymaps) do
+    local desc = "Create Obsidian " .. kind .. " note"
     vim.keymap.set("n", lhs, function()
       M.create(kind)
-    end, { desc = "Create Obsidian " .. kind .. " note" })
+    end, { desc = desc })
+    vim.api.nvim_create_user_command(command_name(kind), function(o)
+      M.create(kind, o.args ~= "" and o.args or nil)
+    end, { nargs = "?", desc = desc })
   end
 end
 

@@ -701,6 +701,8 @@ on_event = ['BufReadPre', 'BufNewFile']
 # Not for the note given on the command line: see lua_add.
 on_if = 'v:vim_did_enter && expand("%:p") =~# "^" . expand("$OBSIDIAN_PATH") . ".*\\.md$"'
 on_map = {n = '<leader>od'}
+# plugins/obsidian_zk.lua: usable before a note is opened
+on_cmd = ['ObsidianPermanent', 'ObsidianLiterature', 'ObsidianThread']
 # fzf-lua is loaded on demand via its on_lua trigger when the picker is used
 depends = ['plenary.nvim', 'snacks.nvim']
 lua_add = '''

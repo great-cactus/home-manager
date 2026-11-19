@@ -138,9 +138,20 @@ H.test('create: title comes from vim.ui.input; empty cancels', {
 
 H.test('setup maps the keys', {
   function()
-    for _, lhs in ipairs({ '<leader>op', '<leader>ol', '<leader>on' }) do
-      H.ok(vim.fn.maparg(lhs, 'n') ~= '' or #vim.fn.maparg(lhs, 'n', false, true) > 0, lhs)
+    for _, lhs in ipairs({ '<leader>op', '<leader>ol', '<leader>ot' }) do
+      H.ok(not vim.tbl_isempty(vim.fn.maparg(lhs, 'n', false, true)), lhs)
     end
+  end,
+})
+
+H.test('commands take the title as an argument', {
+  function()
+    for _, cmd in ipairs({ 'ObsidianPermanent', 'ObsidianLiterature', 'ObsidianThread' }) do
+      H.eq(2, vim.fn.exists(':' .. cmd), cmd)
+    end
+    vim.cmd('enew!')
+    vim.cmd('ObsidianPermanent From command')
+    H.eq(1, vim.fn.filereadable(vault .. '/Output/From command.md'))
   end,
 })
 
