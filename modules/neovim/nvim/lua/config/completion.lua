@@ -21,6 +21,14 @@ function M.enabled()
   return mode == 'c' or mode == 't' or vim.bo.buftype == ''
 end
 
+-- blink.cmp does not ask M.enabled() in the cmdline and terminals; there the
+-- menu and ghost text stay off while SKK is on. Not even <Tab> opens them:
+-- skkelua's candidates come through LSP (insert mode only), and an inserted
+-- item would break the pre-edit typed into the shell.
+local function skk_off()
+  return not vim.b.completion_disabled
+end
+
 -- Directory of relative paths: the buffer's, or the shell's in a terminal.
 function M.cwd(ctx)
   local bo = vim.bo[ctx.bufnr]
@@ -129,12 +137,22 @@ M.opts = {
       },
     },
   },
-  cmdline = { enabled = true },
+  cmdline = {
+    enabled = true,
+    completion = {
+      menu = {
+        auto_show = function(ctx)
+          return ctx.mode == 'cmdwin' and skk_off()
+        end,
+      },
+      ghost_text = { enabled = skk_off },
+    },
+  },
   term = {
     enabled = true,
     keymap = M.term_keymap,
     sources = { 'path', 'buffer' },
-    completion = { menu = { auto_show = true } },
+    completion = { menu = { auto_show = skk_off } },
   },
 }
 

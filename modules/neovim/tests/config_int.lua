@@ -307,6 +307,37 @@ H.test('skkelua: no completion menu while typing', {
   end,
 })
 
+H.test('skkelua: no blink.cmp menu in a terminal while SKK is on', {
+  function()
+    -- set up before the terminal: the TermEnter that sources it comes too late
+    vim.fn['dein#source']('blink.cmp')
+    vim.cmd('enew! | terminal')
+    vim.cmd.startinsert()
+    return 1000
+  end,
+  function()
+    -- a word in the terminal that the kana being typed match
+    H.feed('echo かんじ<CR>')
+    return 500
+  end,
+  function()
+    H.feed('<C-j>ka')
+    return 800
+  end,
+  function()
+    local enabled, menu = require('skkelua').is_enabled(), H.menu()
+    H.feed('<C-j>')
+    H.ok(enabled, 'SKK on')
+    H.eq({}, menu)
+    return 300
+  end,
+  function()
+    H.ok(not require('skkelua').is_enabled(), 'SKK off')
+    H.feed('<C-u><C-\\><C-n>', 'nt')
+    vim.cmd('bwipeout!')
+  end,
+})
+
 H.test('skkelua: <Tab> outside a conversion keeps its own action', {
   function()
     H.fresh({ '' })
