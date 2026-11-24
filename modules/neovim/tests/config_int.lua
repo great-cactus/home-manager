@@ -100,6 +100,28 @@ H.test('blink.cmp: cmdline completion on <Tab>', {
     H.ok(vim.tbl_contains(menu, 'echo cmdline') or vim.tbl_contains(menu, 'echoerr cmdline'), vim.inspect(menu))
   end,
   function()
+    -- typing on with the menu open: <Tab> takes the best match, not the next
+    H.feed(';Noi')
+    return 300
+  end,
+  function()
+    require('blink.cmp').show()
+    return 500
+  end,
+  function()
+    H.feed('ceHi')
+    return 500
+  end,
+  function()
+    H.feed('<Tab>')
+    return 300
+  end,
+  function()
+    local line = vim.fn.getcmdline()
+    H.feed('<C-u><Esc>', 'nt')
+    H.eq('NoiceHistory', line)
+  end,
+  function()
     -- the next tests :edit files; the modified scratch buffer would block them
     vim.cmd('enew!')
   end,
@@ -227,7 +249,10 @@ H.test('obsidian: :ObsidianCompose lists note names, fuzzy, <Tab> takes the best
     return 800
   end,
   function()
-    H.eq({ 'Combustion basics cmdline', 'Detonation cmdline' }, H.menu(), 'listed on open')
+    -- sorted: frecency (kept across runs) reorders them
+    local menu = H.menu()
+    table.sort(menu)
+    H.eq({ 'Combustion basics cmdline', 'Detonation cmdline' }, menu, 'listed on open')
     H.feed('dtn')
     return 500
   end,

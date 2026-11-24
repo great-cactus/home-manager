@@ -104,6 +104,8 @@ M.opts = {
   completion = {
     list = { selection = { preselect = false, auto_insert = true } },
     documentation = { auto_show = true, auto_show_delay_ms = 200 },
+    -- shared by every mode, though only the cmdline turns it on
+    ghost_text = { show_without_selection = true },
   },
   snippets = { preset = 'luasnip' },
   fuzzy = {
@@ -151,14 +153,9 @@ M.opts = {
           return (ctx.mode == 'cmdwin' or completing_prompt()) and skk_off()
         end,
       },
-      -- in a prompt the first <Tab> takes the best match
-      list = {
-        selection = {
-          preselect = function()
-            return not completing_prompt()
-          end,
-        },
-      },
+      -- nothing preselected, so the first <Tab> takes the best match even
+      -- while the menu is open; the ghost text still shows it
+      list = { selection = { preselect = false } },
       ghost_text = { enabled = skk_off },
     },
   },
