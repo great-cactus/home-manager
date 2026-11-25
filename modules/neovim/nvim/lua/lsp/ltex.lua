@@ -89,10 +89,10 @@ end
 ---------------------------------------------------------------------------
 local function refresh()
   for _, client in ipairs(vim.lsp.get_clients({ name = 'ltex' })) do
-    local lang = client.config.settings.ltex.language or 'en-US'
-    client.config.settings = build_settings(lang)
+    local lang = client.settings.ltex.language or 'en-US'
+    client.settings = build_settings(lang)
     client:notify('workspace/didChangeConfiguration', {
-      settings = client.config.settings,
+      settings = client.settings,
     })
     -- Force re-diagnosis on all attached buffers to clear stale diagnostics
     for bufnr in pairs(client.attached_buffers) do
@@ -140,7 +140,7 @@ end
 -- Buffer-local keymaps (set on LspAttach)
 ---------------------------------------------------------------------------
 local function setup_keymaps(client, bufnr)
-  local lang = client.config.settings.ltex.language or 'en-US'
+  local lang = client.settings.ltex.language or 'en-US'
   local opts = { buffer = bufnr, silent = true }
 
   vim.keymap.set('n', 'zg', function()
@@ -181,10 +181,10 @@ return {
   settings = build_settings('en-US'),
   on_attach = function(client, bufnr)
     -- Reload settings on attach to pick up project-local dictionaries
-    local lang = client.config.settings.ltex.language or 'en-US'
-    client.config.settings = build_settings(lang)
+    local lang = client.settings.ltex.language or 'en-US'
+    client.settings = build_settings(lang)
     client:notify('workspace/didChangeConfiguration', {
-      settings = client.config.settings,
+      settings = client.settings,
     })
     setup_keymaps(client, bufnr)
   end,
