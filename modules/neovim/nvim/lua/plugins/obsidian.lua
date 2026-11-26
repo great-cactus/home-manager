@@ -74,10 +74,10 @@ local function open_daily_note()
   local today = os.date("%Y-%m-%d")
   local daily_note_path = obsidian_path .. "/Output/DailyNotes/" .. today .. ".md"
 
+  -- Create the note from its template without opening it
+  -- (Note:open is deferred via vim.schedule, so ":Obsidian today" can't be followed by ":write")
   if vim.fn.filereadable(daily_note_path) == 0 then
-    vim.cmd("Obsidian today")
-    vim.cmd("write")
-    vim.cmd("bdelete")
+    require("obsidian.daily").today():write()
   end
 
   local buf = vim.api.nvim_get_current_buf()
