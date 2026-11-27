@@ -350,7 +350,7 @@ H.test('skkelua: <CR> continues a markdown list', {
 })
 
 -- `(` is passed through, `z(` is kana output
-for _, case in ipairs({ { '(', '()' }, { 'z(', '（）' } }) do
+for _, case in ipairs({ { '(', '()' }, { 'z(', '（）' }, { '[', '「」' }, { 'z[', '『』' } }) do
   H.test('skkelua: ' .. case[1] .. ' closes the bracket', {
     function()
       H.fresh({ '' })
