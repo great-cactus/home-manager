@@ -159,14 +159,11 @@ lua_source = '''
   require("nvim-surround").setup({})
 
   -- 2. ヘルパー: ビジュアル選択範囲を取得 (0-indexed, end_col は exclusive)
+  --    getregionpos の終端は末尾文字の最終バイトなので、マルチバイト文字も途中で切れない
   local function get_visual_range()
-    local sr, sc = vim.fn.line("v") - 1, vim.fn.col("v") - 1
-    local er, ec = vim.fn.line(".") - 1, vim.fn.col(".")
-    if sr > er or (sr == er and sc > ec - 1) then
-      sr, er = er, sr
-      sc, ec = ec - 1, sc + 1
-    end
-    return sr, sc, er, ec
+    local region = vim.fn.getregionpos(vim.fn.getpos("v"), vim.fn.getpos("."), { type = vim.fn.mode() })
+    local first, last = region[1][1], region[#region][2]
+    return first[2] - 1, first[3] - 1, last[2] - 1, last[3]
   end
 
   -- 3. Markdown 用トグル (bold ** / italic *)
@@ -182,8 +179,8 @@ lua_source = '''
       if #text >= plen + slen and text:sub(1, plen) == prefix and text:sub(-slen) == suffix then
         new_text = text:sub(plen + 1, -(slen + 1))
       elseif plen == 1 then
-        -- italic: ** を退避してから * を除去
-        new_text = "*" .. text:gsub("%*%*", "\0\0"):gsub("%*", ""):gsub("\0\0", "**") .. "*"
+        -- italic: ** を退避してから * を除去 (LuaJIT のパターンは \0 を扱えないので \1 で退避)
+        new_text = "*" .. text:gsub("%*%*", "\1"):gsub("%*", ""):gsub("\1", "**") .. "*"
       else
         new_text = "**" .. text:gsub("%*%*", "") .. "**"
       end
