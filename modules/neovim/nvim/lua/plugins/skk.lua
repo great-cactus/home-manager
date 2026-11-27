@@ -67,6 +67,7 @@ function M.setup()
     group = group,
     pattern = 'skkelua-enable-post',
     callback = function()
+      M.map_insert_passthrough()
       M.map_tab('<Tab>', '<C-n>')
       M.map_tab('<S-Tab>', '<C-p>')
     end,
@@ -77,6 +78,57 @@ local COMPLETION_PHASES = { ['input:okurinasi'] = true, ['input:okuriari'] = tru
 
 local function termcode(keys)
   return vim.api.nvim_replace_termcodes(keys, true, true, true)
+end
+
+-- termcode() for an <expr> result: the result is escaped again on use, so the
+-- escaped 0x80 byte of a character (「 is E3 80 8C) would be inserted broken.
+local function expr_termcode(keys)
+  return (termcode(keys):gsub('\128\254X', '\128'))
+end
+
+-- Keys of the Insert mode mapping `lhs` as if it had been typed, or nil when
+-- it cannot be reproduced from an :lmap (a remappable or non-expr Lua one).
+local function insert_map_keys(lhs)
+  local m = vim.fn.maparg(lhs, 'i', false, true)
+  if vim.tbl_isempty(m) or m.noremap ~= 1 then
+    return nil
+  end
+  if m.callback then
+    if m.expr ~= 1 then
+      return nil
+    end
+    local keys = m.callback()
+    return m.replace_keycodes == 1 and expr_termcode(keys) or keys
+  end
+  if m.expr ~= 1 then
+    return expr_termcode(m.rhs)
+  end
+end
+
+-- skkelua's :lmap output is not remapped, so <CR> (autolist) and brackets
+-- (autoclose) lose their Insert mode mappings. Wrap every skkelua :lmap but
+-- <Tab> (map_tab): an output that is a mapped key, such as the
+-- passed-through `(` or <CR> and the kana `（`, runs that mapping instead.
+-- skkelua clears its :lmap on disable, so this is redone on every enable.
+function M.map_insert_passthrough()
+  for _, m in ipairs(vim.api.nvim_buf_get_keymap(0, 'l')) do
+    local skip = m.lhs == '<Tab>' or m.lhs == '<S-Tab>'
+    if m.callback and not skip and (m.desc or ''):find('^skkelua ') then
+      local orig = m.callback
+      vim.keymap.set('l', m.lhs, function()
+        local out = orig()
+        -- leading <BS>s erase the pre-edit (`z` of `z(`)
+        local bs, key = out:match('^(\b*)(.+)$')
+        if key and vim.api.nvim_get_mode().mode == 'i' then
+          local keys = insert_map_keys(key)
+          if keys then
+            return bs .. keys
+          end
+        end
+        return out
+      end, { buffer = true, expr = true, replace_keycodes = false, nowait = true, silent = true, desc = m.desc })
+    end
+  end
 end
 
 -- Wrap skkelua's :lmap of `lhs`: with the menu shown it moves the selection,

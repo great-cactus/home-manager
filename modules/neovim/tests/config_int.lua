@@ -336,6 +336,35 @@ H.test('skkelua: conversion and egg-like newline', {
   end,
 })
 
+H.test('skkelua: <CR> continues a markdown list', {
+  function()
+    H.fresh({ '- item' }, { filetype = 'markdown' })
+    H.feed('A<C-j><CR>')
+    return 300
+  end,
+  function()
+    local lines = vim.api.nvim_buf_get_lines(0, 0, -1, false)
+    H.feed('<C-j><Esc>', 'mt')
+    H.eq({ '- item', '- ' }, lines)
+  end,
+})
+
+-- `(` is passed through, `z(` is kana output
+for _, case in ipairs({ { '(', '()' }, { 'z(', '（）' } }) do
+  H.test('skkelua: ' .. case[1] .. ' closes the bracket', {
+    function()
+      H.fresh({ '' })
+      H.feed('A<C-j>' .. case[1])
+      return 300
+    end,
+    function()
+      local line = H.line()
+      H.feed('<C-j><Esc>', 'mt')
+      H.eq(case[2], line)
+    end,
+  })
+end
+
 H.test('skkelua: cmdline input', {
   function()
     H.fresh({ '' })
