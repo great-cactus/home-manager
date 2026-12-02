@@ -8,6 +8,8 @@
 --   1. Prevent : a vault index built by ripgrep in child processes
 --                (file names, frontmatter aliases/tags, inline #tags).
 --                The main thread only parses rg output, a chunk per tick.
+--                Note lookups by name (link resolution, :Obsidian command
+--                completion) use it too instead of grepping the vault.
 --                find_workspace matches roots lexically (no realpath per link).
 --   2. Deadline: every completion request is answered within DEADLINE_MS;
 --                late results are dropped.
@@ -371,6 +373,66 @@ local function fast_find_notes(term, callback, opts)
   end)
 end
 
+local function is_exact(note, needle)
+  if note.stem:lower() == needle then
+    return true
+  end
+  for _, alias in ipairs(note.aliases) do
+    if alias:lower() == needle then
+      return true
+    end
+  end
+  return false
+end
+
+-- Index-backed stand-in for search.find_notes_async, used only inside
+-- resolve_note_async. It keeps just the notes whose name or alias contains
+-- the query, so grepping contents is wasted work. Exact matches are preferred
+-- and at most MAX_LOADED_NOTES candidates are loaded (callers need contents,
+-- e.g. ![[embeds]]).
+local function fast_resolve_notes(term, callback, opts)
+  opts = opts or {}
+  local dir = opts.dir and vim.fs.normalize(tostring(opts.dir)) or vault_dir()
+  local needle = (term or ""):lower():gsub("%.md$", "")
+  local note_opts = vim.tbl_extend("keep", opts.notes or {}, { max_lines = Obsidian.opts.search.max_lines })
+  local Note = require("obsidian.note")
+
+  with_index(function()
+    local exact, partial = {}, {}
+    for path, note in pairs(index.notes) do
+      if vim.startswith(path, dir) and note_matches(note, needle) then
+        local list = is_exact(note, needle) and exact or partial
+        list[#list + 1] = path
+      end
+    end
+    local paths = #exact > 0 and exact or partial
+    table.sort(paths)
+    local results = {}
+    for i = 1, math.min(#paths, MAX_LOADED_NOTES) do
+      local ok, note = pcall(Note.from_file, paths[i], note_opts)
+      if ok then
+        results[#results + 1] = note
+      end
+    end
+    callback(results)
+  end)
+end
+
+-- Wrap fn so that search.find_notes_async is `find` during its synchronous part.
+local function with_find_notes(find, fn)
+  return function(...)
+    local search = require("obsidian.search")
+    local orig = search.find_notes_async
+    search.find_notes_async = find
+    local result = { pcall(fn, ...) }
+    search.find_notes_async = orig
+    if not result[1] then
+      error(result[2], 0)
+    end
+    return unpack(result, 2)
+  end
+end
+
 --------------------------------------------------------------------------------
 -- Wiring
 --------------------------------------------------------------------------------
@@ -399,20 +461,14 @@ local function patch_sources()
   lexical_find_workspace()
   require("obsidian.completion.sources.tags").process_completion = tag_completion
 
+  -- These call find_notes_async synchronously, so the swap is scoped.
   local refs = require("obsidian.completion.sources.refs")
+  refs.process_completion = with_find_notes(fast_find_notes, refs.process_completion)
   local search = require("obsidian.search")
-  local orig_refs = refs.process_completion
-  -- The refs source calls find_notes_async synchronously, so the swap is scoped.
-  refs.process_completion = function(...)
-    local orig_find = search.find_notes_async
-    search.find_notes_async = fast_find_notes
-    local result = { pcall(orig_refs, ...) }
-    search.find_notes_async = orig_find
-    if not result[1] then
-      error(result[2], 0)
-    end
-    return unpack(result, 2)
-  end
+  -- :Obsidian command completion (block_on, 1s timeout)
+  search.find_notes = with_find_notes(fast_find_notes, search.find_notes)
+  -- Link resolution: ![[embeds]] on every BufEnter, gf, gx, <CR>, definition, rename
+  search.resolve_note_async = with_find_notes(fast_resolve_notes, search.resolve_note_async)
 end
 
 -- Answer every completion request within DEADLINE_MS, abort runaway handlers.
