@@ -503,6 +503,19 @@ require('lsp')
 
 #_____________________________________________________________ End LSP with builtin LSP
 
+#_____________________________________________________________ Start Lean
+# Toolchains come from elan (home.nix). lean.nvim enables its own leanls config,
+# so there is no lua/lsp/leanls.lua.
+# on_path sources it at BufNew, before filetype detection, so its ftplugin runs
+# on the normal FileType event; on_ft would make dein re-fire FileType.
+[[plugins]]
+repo = 'Julian/lean.nvim'
+on_path = '\.lean$'
+lua_add = '''
+vim.g.lean_config = { mappings = true }
+'''
+#_____________________________________________________________ End Lean
+
 [[plugins]]
 repo = 'junegunn/vim-easy-align'
 on_map = '<Plug>(EasyAlign)'

@@ -38,6 +38,8 @@
     llama-cpp
     claude-code
     julia-bin
+    # Lean toolchain manager; picks the version from each project's lean-toolchain
+    elan
     ffmpeg
     cmake
     gnumake
