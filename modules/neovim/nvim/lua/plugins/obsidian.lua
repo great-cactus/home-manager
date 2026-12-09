@@ -118,3 +118,6 @@ require("plugins.obsidian_completion").setup()
 
 -- :ObsidianGraph: radial local graph from the index (filter: ~/.config/nvim/obsidian-graph-filter.txt)
 require("plugins.obsidian_graph").setup({ kinds = { daily = "Output/DailyNotes", input = "Input" } })
+
+-- :ObsidianDailyCalendar: month calendar with a preview of each day's daily note
+require("plugins.obsidian_calendar").setup({ dir = vim.fn.expand("$OBSIDIAN_PATH") .. "/Output/DailyNotes" })
