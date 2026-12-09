@@ -22,7 +22,6 @@
     ./modules/neovim
     ./modules/claude
     ./modules/wezterm
-    ./modules/mail
     ./modules/python
   ];
 
