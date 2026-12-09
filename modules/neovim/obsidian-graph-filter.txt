@@ -1,0 +1,6 @@
+# :ObsidianGraph filter (plugins/obsidian_graph/filter.lua)
+#   -key:value excludes, key:value keeps only matches; keys: path, tag, file
+#   path: folder prefix (whole segments)  tag: tag and its children  file: part of the file name
+-path:Bookkeeping -path:GTD -path:Input -path:Templates -path:Output/DailyNotes -path:Trash
+-tag:#ARCHIVED -tag:#weeklyNote -tag:#INDEX
+-file:canvas -file:excalidraw

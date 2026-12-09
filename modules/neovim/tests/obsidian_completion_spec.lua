@@ -9,6 +9,10 @@ H.write(vault .. '/Input/Paper.md', { '# Paper', '', 'paper body' })
 H.write(vault .. '/Input/Foo.md', { 'foo body' })
 H.write(vault .. '/Input/Foobar.md', { 'foobar body' })
 H.write(vault .. '/Input/Aliased.md', { '---', 'aliases: [燃焼の基礎]', '---', 'aliased body' })
+H.write(vault .. '/Output/Linker.md', {
+  '---', 'tags: [ARCHIVED]', '---',
+  'text #idea/sub and [[Foo|shown]], [[Input/Paper.md#Heading]]', '![[Aliased]] `#notag`[[Foo]]',
+})
 
 require('obsidian').setup({
   legacy_commands = false,
@@ -73,6 +77,14 @@ H.test('resolve_note: by alias, and partial matches as a fallback', {
     H.eq({ 'Aliased' }, stems(search.resolve_note('燃焼の基礎')))
     H.eq({ 'Foobar' }, stems(search.resolve_note('oobar')))
     H.eq({}, stems(search.resolve_note('nonexistent')))
+  end,
+})
+
+H.test('index: per-note frontmatter tags, lower-cased', {
+  function()
+    H.eq({ 'archived' }, C._index.notes[vim.fs.normalize(vault .. '/Output/Linker.md')].tags)
+    H.eq({}, C._index.notes[vim.fs.normalize(vault .. '/Input/Paper.md')].tags)
+    H.ok(C._index.tags['idea/sub'], 'global tag list keeps inline tags')
   end,
 })
 

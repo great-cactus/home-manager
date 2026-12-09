@@ -115,3 +115,6 @@ end
 
 -- Index-backed tag/link sources, response deadline and freeze watchdog
 require("plugins.obsidian_completion").setup()
+
+-- :ObsidianGraph: radial local graph from the index (filter: ~/.config/nvim/obsidian-graph-filter.txt)
+require("plugins.obsidian_graph").setup({ kinds = { daily = "Output/DailyNotes", input = "Input" } })

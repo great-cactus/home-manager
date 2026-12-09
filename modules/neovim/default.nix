@@ -121,6 +121,8 @@ in {
     "nvim/dein/dein_lazy.toml".source = ./dein_lazy.toml;
     "nvim/dict/words.txt".source      = wordListPath;
     "nvim/dict/migemo-compact-dict".source = migemoDict;
+    # :ObsidianGraph のフィルタ（Obsidian 風の -path: / -tag: / -file:）
+    "nvim/obsidian-graph-filter.txt".source = ./obsidian-graph-filter.txt;
 
     # ディレクトリ単位でリンク
     "nvim/colors".source    = ./nvim/colors;

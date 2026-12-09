@@ -81,7 +81,9 @@ end
 --------------------------------------------------------------------------------
 -- Vault index
 --------------------------------------------------------------------------------
--- notes: { [abs_path] = { stem, aliases } }, tags: { [normalized] = { name, count } }
+-- notes: { [abs_path] = { stem, aliases, tags } }, tags: { [normalized] = { name, count } }
+-- A note's tags are its frontmatter tags, lower-cased without '#' (no extra scan;
+-- plugins/obsidian_graph collects inline tags and links on demand).
 local index = { notes = {}, tags = {}, ready = false, stale = true, building = false, jobs = {}, waiters = {}, gen = 0, built_at = 0 }
 
 local function vault_dir()
@@ -180,6 +182,10 @@ local function parse_frontmatter(notes, tags)
     end
     for _, tag in ipairs(lists.tags) do
       add_tag(tags, tag)
+      local key = tag:gsub("^#", ""):lower()
+      if key ~= "" and not vim.list_contains(note.tags, key) then
+        note.tags[#note.tags + 1] = key
+      end
     end
   end
 end
@@ -247,7 +253,7 @@ function M.build()
     local notes, tags = {}, {}
     for rel in vim.gsplit(out.files, "\n", { trimempty = true }) do
       local path = vim.fs.normalize(vim.fs.joinpath(vault_dir(), rel))
-      notes[path] = { stem = vim.fn.fnamemodify(path, ":t:r"), aliases = {} }
+      notes[path] = { stem = vim.fn.fnamemodify(path, ":t:r"), aliases = {}, tags = {} }
     end
     local lines = vim.split(out.frontmatter, "\n", { trimempty = true })
     each_chunked(lines, parse_frontmatter(notes, tags), function()
@@ -522,6 +528,10 @@ function M.setup()
   M.build()
 end
 
+-- Shared with plugins/obsidian_graph
+M.with_index = with_index
+M.rg_base = rg_base
+M.vault_dir = vault_dir
 M._index = index
 
 return M

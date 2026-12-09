@@ -33,6 +33,8 @@
     cargo
     nodejs_24
     ripgrep
+    # twopi renders :ObsidianGraph in Neovim
+    graphviz
     trash-cli
     llama-cpp
     claude-code
